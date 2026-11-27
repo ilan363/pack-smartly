@@ -5,7 +5,6 @@ import {
   Calendar,
   MapPin,
   BaggageClaim,
-  LogIn,
   LogOut,
   ShieldCheck,
   Sliders,
@@ -15,12 +14,9 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useSuitcasesStore, totalWeight } from "@/lib/suitcases-store";
-import { AuthDialog } from "@/components/AuthDialog";
-import { redirectAfterAuth } from "@/lib/auth-redirect";
 import { useAuthStore } from "@/lib/auth-store";
 import { logoutWithFirebase } from "@/hooks/use-firebase-auth-sync";
 import { useI18n } from "@/hooks/use-i18n";
-import { useState } from "react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_layout/dashboard")({
@@ -33,7 +29,6 @@ function DashboardPage() {
   const suitcases = useSuitcasesStore((s) => s.suitcases);
   const setActive = useSuitcasesStore((s) => s.setActive);
   const authedEmail = useAuthStore((s) => s.email);
-  const [loginOpen, setLoginOpen] = useState(false);
 
   const totalItems = suitcases.reduce(
     (acc, s) => acc + s.items.reduce((a, i) => a + i.quantity, 0),
@@ -62,19 +57,14 @@ function DashboardPage() {
               <ShieldCheck className="h-4 w-4 text-primary" />
               <span className="text-sm font-medium">{authedEmail}</span>
               <Button variant="ghost" size="sm" onClick={() => {
-                void logoutWithFirebase()
-                  .then(() => toast.success(t("nav.logoutSuccess")))
-                  .catch(() => toast.error(t("auth.oauthFailed")));
+                void logoutWithFirebase().catch(() =>
+                  toast.error(t("auth.oauthFailed")),
+                );
               }}>
                 <LogOut className="h-4 w-4 mr-1" /> {t("nav.signOut")}
               </Button>
             </div>
-          ) : (
-            <Button onClick={() => setLoginOpen(true)} variant="outline">
-              <LogIn className="h-4 w-4 mr-2" />
-              {t("nav.signInLong")}
-            </Button>
-          )}
+          ) : null}
         </div>
       </div>
 
@@ -213,12 +203,6 @@ function DashboardPage() {
           </div>
         </CardContent>
       </Card>
-
-      <AuthDialog
-        open={loginOpen}
-        onOpenChange={setLoginOpen}
-        onAdminSuccess={() => redirectAfterAuth("/admin")}
-      />
     </div>
   );
 }

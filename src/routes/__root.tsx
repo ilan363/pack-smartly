@@ -12,6 +12,8 @@ import { useEffect } from "react";
 import { useOAuthCallbackHandler } from "@/hooks/use-oauth-callback";
 import { useFirebaseAuthSync } from "@/hooks/use-firebase-auth-sync";
 import { Toaster } from "@/components/ui/sonner";
+import { AuthProvider } from "@/context/AuthContext";
+import { AppProvider } from "@/context/AppContext";
 import { clearLegacyAppStorage } from "@/lib/clear-legacy-storage";
 import { registerChunkLoadRecovery, isRecoverableLoadError, tryRecoverFromStaleChunks } from "@/lib/recoverable-errors";
 import { useLocaleStore } from "@/lib/i18n/locale-store";
@@ -159,8 +161,12 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <Outlet />
-      <Toaster richColors position="top-right" />
+      <AuthProvider>
+        <AppProvider>
+          <Outlet />
+          <Toaster richColors position="top-right" />
+        </AppProvider>
+      </AuthProvider>
     </QueryClientProvider>
   );
 }

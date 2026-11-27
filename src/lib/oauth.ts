@@ -26,8 +26,13 @@ export type OAuthSignInResult =
 function createProvider(providerId: OAuthProviderId) {
   if (providerId === "google") {
     const provider = new GoogleAuthProvider();
+    // Solo email de perfil — no solicitar scopes adicionales.
     provider.addScope("email");
-    provider.setCustomParameters({ prompt: "select_account" });
+    provider.setCustomParameters({
+      prompt: "select_account",
+      // Evita que Google reutilice consent amplio de otras apps.
+      include_granted_scopes: "false",
+    });
     return provider;
   }
 

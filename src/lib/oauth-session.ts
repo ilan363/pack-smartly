@@ -1,5 +1,6 @@
 import type { User } from "firebase/auth";
-import { ADMIN_EMAIL, useAuthStore } from "@/lib/auth-store";
+import { isAdminEmail, useAuthStore } from "@/lib/auth-store";
+import { scrubAuthBrowserStorage } from "@/lib/clear-legacy-storage";
 import {
   resolveOAuthProviderFromUser,
   signOutFirebase,
@@ -22,11 +23,15 @@ export async function finalizeOAuthLogin(
 ): Promise<FinalizeOAuthResult> {
   if (!user.email) {
     await signOutFirebase();
+    scrubAuthBrowserStorage();
     return { ok: false, reason: "missing_email" };
   }
 
-  if (user.email.trim().toLowerCase() === ADMIN_EMAIL) {
+  // Admin solo por email/password — nunca OAuth (Google/GitHub).
+  if (isAdminEmail(user.email)) {
     await signOutFirebase();
+    useAuthStore.getState().clearFirebaseSession();
+    scrubAuthBrowserStorage();
     return { ok: false, reason: "admin_oauth" };
   }
 

@@ -7,3 +7,10 @@ export function redirectAfterAuth(path: "/dashboard" | "/admin"): void {
   if (typeof window === "undefined") return;
   window.location.assign(path);
 }
+
+/** Vuelve a la landing tras cerrar sesión. */
+export function redirectAfterLogout(): void {
+  if (typeof window === "undefined") return;
+  if (window.location.pathname === "/") return;
+  window.location.assign("/");
+}

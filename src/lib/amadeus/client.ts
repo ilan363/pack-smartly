@@ -6,11 +6,30 @@ const BASE_URL =
 
 let tokenCache: { accessToken: string; expiresAt: number } | null = null;
 
+/**
+ * CLIENT_SECRET con prefijo VITE_ se embebe en el bundle.
+ * En producción deshabilitamos Amadeus del cliente para no filtrar el secret.
+ */
+function amadeusAllowedInThisBuild() {
+  if (import.meta.env.PROD && env.VITE_AMADEUS_CLIENT_SECRET) {
+    console.warn(
+      "[amadeus] CLIENT_SECRET no debe usarse con VITE_ en producción. Deshabilitado en el cliente.",
+    );
+    return false;
+  }
+  return true;
+}
+
 export function hasAmadeusCredentials() {
+  if (!amadeusAllowedInThisBuild()) return false;
   return Boolean(env.VITE_AMADEUS_CLIENT_ID && env.VITE_AMADEUS_CLIENT_SECRET);
 }
 
 async function getAccessToken(): Promise<string> {
+  if (!amadeusAllowedInThisBuild()) {
+    throw new Error("Amadeus no está disponible en el cliente de producción");
+  }
+
   const clientId = env.VITE_AMADEUS_CLIENT_ID;
   const clientSecret = env.VITE_AMADEUS_CLIENT_SECRET;
   if (!clientId || !clientSecret) {

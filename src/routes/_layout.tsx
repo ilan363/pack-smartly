@@ -1,15 +1,30 @@
-import { createFileRoute, Outlet } from "@tanstack/react-router";
+import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { BaggageClaim, Menu } from "lucide-react";
 import { useEffect, useState } from "react";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { Button } from "@/components/ui/button";
 import { AppSidebar, MobileAppSidebar, MobileBottomNav } from "@/components/AppSidebar";
 import { useI18n } from "@/hooks/use-i18n";
+import { auth } from "@/integrations/firebase/client";
+import { useAuthStore } from "@/lib/auth-store";
 import { useLocaleStore } from "@/lib/i18n/locale-store";
 import { useChatStore } from "@/lib/chat-store";
-import { useAuthStore } from "@/lib/auth-store";
+import { resolveOAuthProviderFromUser } from "@/lib/oauth";
 
 export const Route = createFileRoute("/_layout")({
+  beforeLoad: async () => {
+    await auth.authStateReady();
+    const user = auth.currentUser;
+
+    if (!user?.email) {
+      useAuthStore.getState().clearFirebaseSession();
+      throw redirect({ to: "/" });
+    }
+
+    useAuthStore
+      .getState()
+      .setFirebaseSession(user.email, resolveOAuthProviderFromUser(user));
+  },
   component: AppLayout,
 });
 

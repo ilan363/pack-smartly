@@ -13,7 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ADMIN_EMAIL, useAuthStore } from "@/lib/auth-store";
+import { useAuthStore } from "@/lib/auth-store";
 import { logoutWithFirebase } from "@/hooks/use-firebase-auth-sync";
 import {
   isRegistryAvailable,
@@ -74,8 +74,6 @@ function AdminPage() {
   const handleLogout = async () => {
     try {
       await logoutWithFirebase();
-      toast.success(t("admin.logoutAdmin"));
-      navigate({ to: "/" });
     } catch {
       toast.error(t("auth.oauthFailed"));
     }
@@ -132,7 +130,7 @@ function AdminPage() {
             <ShieldCheck className="h-4 w-4 text-primary" />
           </CardHeader>
           <CardContent>
-            <div className="text-sm font-medium truncate">{ADMIN_EMAIL}</div>
+            <div className="text-sm font-medium truncate">{email ?? "—"}</div>
           </CardContent>
         </Card>
       </div>

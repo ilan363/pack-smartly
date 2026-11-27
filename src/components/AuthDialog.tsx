@@ -11,7 +11,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { OAuthButtons } from "@/components/OAuthButtons";
-import { ADMIN_EMAIL, useAuthStore } from "@/lib/auth-store";
+import { isAdminEmail, useAuthStore } from "@/lib/auth-store";
+import { scrubAuthBrowserStorage } from "@/lib/clear-legacy-storage";
 import { mapFirebaseAuthError } from "@/lib/firebase-auth-errors";
 import { auth } from "@/integrations/firebase/client";
 import {
@@ -147,7 +148,7 @@ export function AuthDialog({
   };
 
   const handleLogin = async () => {
-    if (email.trim().toLowerCase() === ADMIN_EMAIL) {
+    if (isAdminEmail(email)) {
       toast.error(tAuthError("auth.err.use_admin_login"));
       return;
     }
@@ -181,13 +182,22 @@ export function AuthDialog({
         email.trim().toLowerCase(),
         password,
       );
-      if (credential.user.email?.trim().toLowerCase() !== ADMIN_EMAIL) {
+      if (!isAdminEmail(credential.user.email)) {
         await signOut(auth);
+        scrubAuthBrowserStorage();
         toast.error(tAuthError("auth.err.access_denied"));
         return;
       }
 
-      setFirebaseSession(credential.user.email, null);
+      const token = await credential.user.getIdTokenResult();
+      if (token.signInProvider !== "password") {
+        await signOut(auth);
+        scrubAuthBrowserStorage();
+        toast.error(tAuthError("auth.err.oauth_admin_password"));
+        return;
+      }
+
+      setFirebaseSession(credential.user.email!, null);
       const synced = await syncUserToRegistry(credential.user, "email");
       if (!synced) toast.warning(t("auth.registrySyncWarning"));
       toast.success(t("auth.adminSuccess"));
@@ -205,7 +215,7 @@ export function AuthDialog({
       return;
     }
 
-    if (email.trim().toLowerCase() === ADMIN_EMAIL) {
+    if (isAdminEmail(email)) {
       toast.error(tAuthError("auth.err.email_cannot_register"));
       return;
     }
@@ -217,6 +227,15 @@ export function AuthDialog({
         email.trim().toLowerCase(),
         password,
       );
+
+      // Defensa en profundidad: si alguien fuerza el email admin vía API, salir.
+      if (isAdminEmail(credential.user.email)) {
+        await signOut(auth);
+        scrubAuthBrowserStorage();
+        toast.error(tAuthError("auth.err.email_cannot_register"));
+        return;
+      }
+
       setFirebaseSession(credential.user.email ?? email, null);
       const synced = await syncUserToRegistry(credential.user, "email");
       if (!synced) {

@@ -119,12 +119,9 @@ function SidebarContent({ onNavigate }: SidebarContentProps) {
             type="button"
             onClick={() =>
               closeAndRun(() => {
-                void logoutWithFirebase()
-                  .then(() => {
-                    toast.success(t("nav.logoutSuccess"));
-                    navigate({ to: "/" });
-                  })
-                  .catch(() => toast.error(t("auth.oauthFailed")));
+                void logoutWithFirebase().catch(() =>
+                  toast.error(t("auth.oauthFailed")),
+                );
               })
             }
             className="flex w-full cursor-pointer items-center gap-3 rounded-md px-3 py-2 text-xs font-medium text-destructive transition-colors hover:bg-destructive/10"

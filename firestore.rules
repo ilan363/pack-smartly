@@ -6,6 +6,8 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    // Mantener este email alineado con VITE_ADMIN_EMAIL.
+    // Solo password provider — OAuth nunca es admin.
     function isAdmin() {
       return signedIn()
         && request.auth.token.email == 'i.manbrut@wolfsohn.edu.ar'

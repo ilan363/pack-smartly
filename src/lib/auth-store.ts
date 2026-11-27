@@ -1,7 +1,15 @@
 import { create } from "zustand";
 import type { OAuthProviderId } from "@/lib/oauth";
 
-export const ADMIN_EMAIL = "i.manbrut@wolfsohn.edu.ar";
+/** Email de admin desde entorno — nunca hardcodear en el repo. */
+export const ADMIN_EMAIL = String(import.meta.env.VITE_ADMIN_EMAIL ?? "")
+  .trim()
+  .toLowerCase();
+
+export function isAdminEmail(email: string | null | undefined): boolean {
+  if (!ADMIN_EMAIL || !email) return false;
+  return email.trim().toLowerCase() === ADMIN_EMAIL;
+}
 
 type AuthState = {
   email: string | null;
@@ -23,9 +31,10 @@ export const useAuthStore = create<AuthState>((set) => ({
   oauthProvider: null,
   setFirebaseSession: (email, provider) => {
     const normalizedEmail = normalizeEmail(email);
+    // Admin solo con email/password (provider null). Alineado con firestore.rules.
     set({
       email: normalizedEmail,
-      isAdmin: normalizedEmail === ADMIN_EMAIL && provider === null,
+      isAdmin: isAdminEmail(normalizedEmail) && provider === null,
       oauthProvider: provider,
     });
   },

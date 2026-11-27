@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -105,10 +105,21 @@ export function AuthDialog({
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const pendingSuccessRef = useRef<"user" | "admin" | null>(null);
 
   useEffect(() => {
     if (open) setTab(defaultTab);
   }, [open, defaultTab]);
+
+  // Run success redirects only after the dialog has closed, so Radix teardown
+  // does not race with route unmount (that race showed the error boundary until refresh).
+  useEffect(() => {
+    if (open || !pendingSuccessRef.current) return;
+    const kind = pendingSuccessRef.current;
+    pendingSuccessRef.current = null;
+    if (kind === "admin") onAdminSuccess?.();
+    else onSuccess?.();
+  }, [open, onSuccess, onAdminSuccess]);
 
   const resetForm = () => {
     setEmail("");
@@ -118,8 +129,20 @@ export function AuthDialog({
     setShowConfirmPassword(false);
   };
 
+  const finishAuth = (kind: "user" | "admin") => {
+    resetForm();
+    pendingSuccessRef.current = kind;
+    onOpenChange(false);
+  };
+
   const handleClose = (nextOpen: boolean) => {
-    if (!nextOpen) resetForm();
+    if (!nextOpen) {
+      resetForm();
+      // Keep pendingSuccessRef: finishAuth sets it right before close.
+      // Clearing here would cancel the post-login redirect.
+    } else {
+      pendingSuccessRef.current = null;
+    }
     onOpenChange(nextOpen);
   };
 
@@ -142,9 +165,7 @@ export function AuthDialog({
         toast.warning(t("auth.registrySyncWarning"));
       }
       toast.success(t("auth.loginSuccess"), { description: email });
-      resetForm();
-      onOpenChange(false);
-      onSuccess?.();
+      finishAuth("user");
     } catch (error) {
       toast.error(tAuthError(mapFirebaseAuthError(error)));
     } finally {
@@ -170,9 +191,7 @@ export function AuthDialog({
       const synced = await syncUserToRegistry(credential.user, "email");
       if (!synced) toast.warning(t("auth.registrySyncWarning"));
       toast.success(t("auth.adminSuccess"));
-      resetForm();
-      onOpenChange(false);
-      onAdminSuccess?.();
+      finishAuth("admin");
     } catch (error) {
       toast.error(tAuthError(mapFirebaseAuthError(error)));
     } finally {
@@ -204,9 +223,7 @@ export function AuthDialog({
         toast.warning(t("auth.registrySyncWarning"));
       }
       toast.success(t("auth.registerSuccess"), { description: email });
-      resetForm();
-      onOpenChange(false);
-      onSuccess?.();
+      finishAuth("user");
     } catch (error) {
       toast.error(tAuthError(mapFirebaseAuthError(error)));
     } finally {
@@ -243,9 +260,7 @@ export function AuthDialog({
 
       if (!result.synced) toast.warning(t("auth.registrySyncWarning"));
       toast.success(t("auth.oauth.success"), { description: result.email });
-      resetForm();
-      onOpenChange(false);
-      onSuccess?.();
+      finishAuth("user");
     } finally {
       setSubmitting(false);
     }

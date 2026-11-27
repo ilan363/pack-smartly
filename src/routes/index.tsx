@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import {
   BaggageClaim,
@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/carousel";
 import { LegalModal, type LegalModalType } from "@/components/legal/LegalModal";
 import { useI18n } from "@/hooks/use-i18n";
+import { redirectAfterAuth } from "@/lib/auth-redirect";
 import { useAuthStore } from "@/lib/auth-store";
 import { cn } from "@/lib/utils";
 
@@ -478,7 +479,6 @@ function LandingFooter({ onOpenLegal }: { onOpenLegal: (type: LegalModalType) =>
 }
 
 function LandingPage() {
-  const navigate = useNavigate();
   const [authOpen, setAuthOpen] = useState(false);
   const [authTab, setAuthTab] = useState<"login" | "register">("login");
   const [legalModalType, setLegalModalType] = useState<LegalModalType>(null);
@@ -506,8 +506,8 @@ function LandingPage() {
         open={authOpen}
         onOpenChange={setAuthOpen}
         defaultTab={authTab}
-        onSuccess={() => navigate({ to: "/dashboard" })}
-        onAdminSuccess={() => navigate({ to: "/admin" })}
+        onSuccess={() => redirectAfterAuth("/dashboard")}
+        onAdminSuccess={() => redirectAfterAuth("/admin")}
       />
 
       <LegalModal

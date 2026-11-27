@@ -36,13 +36,29 @@ if (existsSync(distRoot)) {
 mkdirSync(distRoot, { recursive: true });
 cpSync(sourceDir, distRoot, { recursive: true });
 
-// nginx (Nominalia) only serves real files — copy index.html for legacy /auth/callback links.
+// Shared nginx (Nominalia, etc.) often has no try_files SPA fallback — only real files
+// are served. Mirror index.html into each client route so deep links and
+// post-login redirects (window.location.assign) don't 404.
+const SPA_ROUTE_DIRS = [
+  "admin",
+  "assistant",
+  "auth/callback",
+  "checklists",
+  "contact",
+  "dashboard",
+  "saved-suitcases",
+  "suitcases",
+  "weather",
+];
+
 const indexHtmlPath = join(distRoot, "index.html");
 if (existsSync(indexHtmlPath)) {
   const indexHtml = readFileSync(indexHtmlPath, "utf8");
-  const callbackDir = join(distRoot, "auth", "callback");
-  mkdirSync(callbackDir, { recursive: true });
-  writeFileSync(join(callbackDir, "index.html"), indexHtml);
+  for (const routeDir of SPA_ROUTE_DIRS) {
+    const targetDir = join(distRoot, ...routeDir.split("/"));
+    mkdirSync(targetDir, { recursive: true });
+    writeFileSync(join(targetDir, "index.html"), indexHtml);
+  }
 }
 
-console.log(`[flatten-dist] dist/ listo para Vercel (desde ${sourceDir})`);
+console.log(`[flatten-dist] dist/ listo para nginx/Vercel (desde ${sourceDir})`);

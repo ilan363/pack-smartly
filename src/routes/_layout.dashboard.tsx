@@ -16,6 +16,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { useSuitcasesStore, totalWeight } from "@/lib/suitcases-store";
 import { AuthDialog } from "@/components/AuthDialog";
+import { redirectAfterAuth } from "@/lib/auth-redirect";
 import { useAuthStore } from "@/lib/auth-store";
 import { logoutWithFirebase } from "@/hooks/use-firebase-auth-sync";
 import { useI18n } from "@/hooks/use-i18n";
@@ -216,7 +217,7 @@ function DashboardPage() {
       <AuthDialog
         open={loginOpen}
         onOpenChange={setLoginOpen}
-        onAdminSuccess={() => navigate({ to: "/admin" })}
+        onAdminSuccess={() => redirectAfterAuth("/admin")}
       />
     </div>
   );
